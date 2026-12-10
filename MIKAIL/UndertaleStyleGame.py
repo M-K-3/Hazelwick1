@@ -1,55 +1,159 @@
 import random
+import time
 
 item_inventory = []
 weapon = "Dagger"
 hp = 30
+max_hp = 30
 coins = 10
 mercy_level = 0
-
-def enemyAttack(enemy):
-    damage = random.randint(1, 4)
-    enemy.health -= damage
-    print(f"You did {damage} damage to {enemy},")
-
-def enemyAttacks():
-    damage = random.randint(1, 4)
-    hp -= damage
-    print(f"{enemy} did {damage} damage to you.")
-
-def fight(enemy):
-    print(f"You begin your fight with {enemy}")
-    while hp > 0 or enemy.health > 0:
-        action = input("Fight(F), Act(A) or Spare(S)").lower()
-        if action == "f":
-            enemyAttack(enemy)
-            enemyAttacks()
-        elif action == "a":
-            if not item_inventory:
-                print("No items to use!")
-        elif action == "s":
-            if enemy.health > hp:
-                print(f"You aren't in a position to spare {enemy} (Enemy has more health than you).")
-                enemyAttack()
-            elif mercy_level >= 3:
-                print("GAME OVER. Pacifist Ending. You never had any intention of ever taking part in such violence, and you never will again.")
-            elif hp > enemy.health:
-                print(f"You spare {enemy}. +1 mercy")
-
+damage_boost = 0
 
 
 class BasicEnemy:
-    def __init__(self, type, health):
-        self.type = type
+
+    def __init__(self, name, enemy_type, health):
+        self.name = name
+        self.type = enemy_type
         self.health = health
 
-SwordMan = BasicEnemy("human", 20)
+    def __str__(self):
+        return self.name
 
-first_choice = "You find yourself at a crossroads: do you go into the forest(f) or into the city(c)?   "
-city_prompt_1 = "A man approaches you, asking you to fight him, and your reward for winning will be his sword and 15 coins, but if you lose,, he will take all your money and your items."
 
-choice1 = input(first_choice).lower()
+def playerAttack(enemy):
+    global damage_boost
+    base_damage = random.randint(1, 4) if weapon == "Dagger" else random.randint(3, 7)
+    total_damage = base_damage + damage_boost
+    damage_boost = 0
+
+    enemy.health -= total_damage
+    print(f"You attack with your {weapon} for {total_damage} damage! {enemy.health} HP left.")
+
+
+def enemyAttack(enemy):
+    global hp
+    damage = random.randint(1, 4)
+    hp -= damage
+    print(f"{enemy} did {damage} damage to you. ({hp} HP left)")
+
+
+def useItem():
+    global hp, damage_boost
+    if not item_inventory:
+        print("No items to use!")
+        return False
+
+    print(f"Inventory: {item_inventory}")
+    choice = input("Type item name to use (or 'cancel'): ").strip().lower()
+
+    if choice == "healing potion" and "Healing Potion" in item_inventory:
+        item_inventory.remove("Healing Potion")
+        heal_amount = 10
+        hp = min(max_hp, hp + heal_amount)
+        print(f"You drank a Healing Potion! Restored {heal_amount} HP. (Current HP: {hp})")
+        return True
+    elif choice == "damage potion" and "Damage Potion" in item_inventory:
+        item_inventory.remove("Damage Potion")
+        damage_boost = 5
+        print("You drank a Damage Potion! Your next attack deals +5 bonus damage.")
+        return True
+    else:
+        print("Item not used.")
+        return False
+
+
+def fight(enemy):
+    global hp, mercy_level
+    print(f"\nYou begin your fight with {enemy}!")
+
+    while hp > 0 and enemy.health > 0:
+        action = input("\nFight(F), Act(A) or Spare(S): ").strip().lower()
+
+        if action == "f":
+            playerAttack(enemy)
+            time.sleep(1)
+            if enemy.health > 0:
+                enemyAttack(enemy)
+
+        elif action == "a":
+            if useItem():
+                time.sleep(1)
+                enemyAttack(enemy)
+
+        elif action == "s":
+            if enemy.health < 10 and (hp - enemy.health) > 5:
+                mercy_level += 1
+                if mercy_level >= 3:
+                    print("GAME OVER. Pacifist Ending. You never had any intention of taking part in such violence.")
+                    exit()
+                print(f"You spare {enemy}. +1 mercy (Total: {mercy_level})")
+                return "spared"
+            else:
+                print(f"You aren't in a position to spare {enemy}! (Enemy needs < 10 HP and you need > 5 HP more than them)")
+                time.sleep(1)
+                enemyAttack(enemy)
+        else:
+            print("Invalid choice. Pick F, A, or S.")
+
+    if hp <= 0:
+        print(f"\nYou were defeated by {enemy}!")
+        return "lost"
+    elif enemy.health <= 0:
+        print(f"\nYou defeated {enemy}!")
+        return "won"
+
+
+
+SwordMan = BasicEnemy("SwordMan", "human", 20)
+troll = BasicEnemy("Troll", "troll", 25)
+
+first_choice = "You find yourself at a crossroads: do you go into the forest(f) or into the city(c)? "
+city_prompt_1 = "A man approaches you, asking you to fight him. Reward: his sword and 15 coins. Loss: all your money and items. Yes(y) or No(n)? "
+coward = "'I wasn't asking,' he says."
+spared = "Your mercy allowed you to leave the man in the dust and take his Sword and Coins. Good job!"
+forest_prompt_1 = "In the forest, you collect ingredients for a Healing Potion and a Damage Potion! (+2 items added)"
+trollchoice = "You encounter a troll! Run away(R) or Stay to Fight(S)? "
+
+choice1 = input(first_choice).strip().lower()
+
 if choice1 == "c":
-    print(city_prompt_1)
+    choice2 = input(city_prompt_1).strip().lower()
+    if choice2 == "n":
+        print(coward)
+
+    outcome = fight(SwordMan)
+
+    if outcome == "won":
+        weapon = "Sword"
+        coins += 15
+        print(f"You gained the Sword and 15 coins! (Coins: {coins})")
+    elif outcome == "lost":
+        coins = 0
+        item_inventory.clear()
+        print("He takes every last coin and item, leaving you with nothing. GAME OVER.")
+        exit()
+    elif outcome == "spared":
+        coins += 15
+        weapon = "Sword"
+        print(spared)
 
 elif choice1 == "f":
-    print("Forest chosen.")
+    print(forest_prompt_1)
+    item_inventory.append("Healing Potion")
+    item_inventory.append("Damage Potion")
+    time.sleep(1.5)
+
+    trollchoiceanswer = input(trollchoice).strip().lower()
+    time.sleep(1)
+
+    if trollchoiceanswer == "r":
+        print("GAME OVER! Death. Your cowardice caused the troll to chase you down.")
+        exit()
+    elif trollchoiceanswer == "s":
+        outcome = fight(troll)
+        if outcome == "won":
+            print("You survived the troll encounter!")
+        elif outcome == "lost":
+            print("GAME OVER. The troll defeated you.")
+            exit()
