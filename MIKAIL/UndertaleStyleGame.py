@@ -65,10 +65,10 @@ def useItem():
 
 def fight(enemy):
     global hp, mercy_level
-    print(f"\nYou begin your fight with {enemy}!")
+    print(f"You begin your fight with {enemy}!")
 
     while hp > 0 and enemy.health > 0:
-        action = input("\nFight(F), Act(A) or Spare(S): ").strip().lower()
+        action = input("Fight(F), Act(A) or Spare(S): ").lower()
 
         if action == "f":
             playerAttack(enemy)
@@ -97,10 +97,10 @@ def fight(enemy):
             print("Invalid choice. Pick F, A, or S.")
 
     if hp <= 0:
-        print(f"\nYou were defeated by {enemy}!")
+        print(f"You were defeated by {enemy}!")
         return "lost"
     elif enemy.health <= 0:
-        print(f"\nYou defeated {enemy}!")
+        print(f"You defeated {enemy}!")
         return "won"
 
 
@@ -114,6 +114,8 @@ coward = "'I wasn't asking,' he says."
 spared = "Your mercy allowed you to leave the man in the dust and take his Sword and Coins. Good job!"
 forest_prompt_1 = "In the forest, you collect ingredients for a Healing Potion and a Damage Potion! (+2 items added)"
 trollchoice = "You encounter a troll! Run away(R) or Stay to Fight(S)? "
+buy = "In the end, you never needed to use the healing potion. Your life from then on had no excitement, no joy, and no happiness. GAME OVER"
+buy2 = "In the end, you never needed to use the damage potion. Your life from then on had no excitement, no joy, and no happiness. GAME OVER"
 
 choice1 = input(first_choice).strip().lower()
 
@@ -128,6 +130,7 @@ if choice1 == "c":
         weapon = "Sword"
         coins += 15
         print(f"You gained the Sword and 15 coins! (Coins: {coins})")
+        
     elif outcome == "lost":
         coins = 0
         item_inventory.clear()
@@ -137,6 +140,28 @@ if choice1 == "c":
         coins += 15
         weapon = "Sword"
         print(spared)
+
+    if outcome in ("won", "spared"):
+            shopchoice = input("You continue walking through the city and find a shop! Buy something? (Y/N)").strip().lower()
+            time.sleep(1.5)
+            if shopchoice == "y":
+                answer = input("The seller welcomes you in, a range of items are here for you to buy. Would you  like to buy a damage potion for 10 coins(d), healing potion for 13 coins(h) or beg for a job(b)?     ").strip().lower()
+                if answer == "d" and coins >= 10:
+                    coins -= 10
+                    item_inventory.append("Damage Potion")
+                    print(f"Damage potion purchased, coins amount: {coins}")
+                    time.sleep(3)
+                    print(buy2)
+                elif answer == "h" and coins >= 13:
+                        coins -= 13
+                        item_inventory.append("Healing Potion")
+                        print(f"Healing potion purchased, coins amount: {coins}")
+                        time.sleep(3)
+                        print(buy)
+                elif answer == "b":
+                    print("The shopkeeper says they could use some help, you lay down your arms and commit to a life of hard work. GAME OVER")
+            elif shopchoice == "n":
+                print("You walk along, but hear your mother calling you back for dinner. You are a bit hungry, so you decide to leave it off for today. GAME OVER")
 
 elif choice1 == "f":
     print(forest_prompt_1)
@@ -154,6 +179,15 @@ elif choice1 == "f":
         outcome = fight(troll)
         if outcome == "won":
             print("You survived the troll encounter!")
+            print("Shook up by the troll, you run off into the forest.")
+            time.sleep(1.5)
+            print("You tripped.")
+            time.sleep(1.5)
+            print("There was a sharp rock and you fell directly on it")
+            time.sleep(1.5)
+            print("It punctured your heart")
+            time.sleep(1.5)
+            print("game over...")
         elif outcome == "lost":
             print("GAME OVER. The troll defeated you.")
             exit()
